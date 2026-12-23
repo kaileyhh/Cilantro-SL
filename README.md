@@ -1,3 +1,8 @@
+> **This repository has moved.** CILANTRO-SL is now developed at
+> **[ma-compbio-lab/CILANTRO-SL](https://github.com/ma-compbio-lab/CILANTRO-SL)**, which is the
+> version that accompanies the manuscript. This copy is kept for links in earlier drafts and is
+> not updated.
+
 # Overview of Cilantro-SL
 ![Cilantro-SL overview](cilantro-fig1.png)
 
