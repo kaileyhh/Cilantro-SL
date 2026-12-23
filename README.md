@@ -1,5 +1,5 @@
 # Overview of Cilantro-SL
-![Cilantro-SL overview](overview.png)
+![Cilantro-SL overview](cilantro-fig1.png)
 
 Cilantro-SL is a two-stage framework for predicting SL gene pairs that decouples viability-aware single-gene KO representation learning from pairwise SL classification with conformal calibration for rigorous uncertainty quantification. This separation allows the model to first learn transferable perturbation-aware representations and then reuse them flexibly for generalization tasks.
 1. **Viability pretraining:** Utilizes a scFM, Geneformer, to generate perturbed and unperturbed embeddings for (cell x gene) combinations to construct a *delta embedding*. The delta embedding is then conditioned on a gene embedding through feature-wise linear modulation (FiLM) to predict gene knockout viability, creating a *viability embedding*.
