@@ -122,6 +122,9 @@ takes the coverage from a viability-embedding HDF table instead and writes 64 em
 columns into each split, is needed only by `perpair_mil.py --features viability`; the reported runs
 use `--features film`, which reads the Stage 1 table directly.
 
+Building the 5x gene-holdout folds takes about 3 minutes and peaks near 8 GB, writing roughly 6 GB
+of intermediate splits; `build_splits.py` then reduces these to the columns Stage 2 reads.
+
 The pair lists above are the evaluated benchmark. `notebooks/3_sampler.ipynb` documents how they
 were constructed: SynLethDB positives, pairs annotated both SL and non-SL dropped, and negatives
 filled from the most anti-correlated DepMap expression pairs until the target ratio is reached,
