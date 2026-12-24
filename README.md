@@ -59,7 +59,8 @@ Required inputs:
 | `depmap/OmicsExpressionProteinCodingGenesTPMLogp1.csv` | DepMap, bulk RNA-seq (log2 TPM + 1) |
 | `depmap/CRISPRGeneEffectProcessed.csv` | DepMap, CRISPR gene effect (Chronos) |
 | `depmap/omics_expr_hvg_w_SL.h5ad` | the above expression restricted to the feature gene set, `obs["patient_id"]` = cell line |
-| `synlethdb/Human_SL.csv` | SynLethDB 2.0 |
+| `synlethdb/Human_SL.csv` | SynLethDB 2.0, SL pairs |
+| `synlethdb/Human_nonSL.csv` | SynLethDB 2.0, experimentally annotated non-SL pairs (negative sampling) |
 | `gene2vec/gene2vec_dim_200_iter_9_w2v.txt` | Gene2vec (only needed to derive priors for genes outside `data/gene2vec_128.npz`) |
 | `gf-12L-95M-i4096/` and the `gc95M` dictionaries | Geneformer |
 
@@ -78,13 +79,16 @@ python stage1/build_stage1_table.py
 python stage1/train_stage1.py --full --input delta_g2v --data-tag b95 --seed S    # S = 0, 1, 2
 ```
 
-Two small files ship with the repository so that Stage 1 reproduces the reported models rather than
-an equivalent pipeline with different draws, both keyed by `gene_<Ensembl id>`:
+Four small files ship with the repository so that the pipeline reproduces the reported models and
+the evaluated benchmark rather than an equivalent pipeline with different draws. The first two are
+keyed by `gene_<Ensembl id>`; the pair lists are `{(gene 1 symbol, gene 2 symbol): is_SL}` dicts:
 
 | File | Contents |
 | --- | --- |
 | `data/gene2vec_128.npz` | the 128-d Gene2vec prior for each of the 4,908 Stage 1 genes, as the reported models were conditioned on |
 | `data/stage1_gene_line_folds.npz` | the 4,908 Stage 1 genes and 1,021 cell lines with the cross-validation fold each was assigned to |
+| `data/pairs_nsm_exp_5x.pkl` | the evaluated pair list at 5:1 negatives — 152,459 pairs, 22,081 SL (primary benchmark) |
+| `data/pairs_nsm_exp_1x.pkl` | the same positives at 1:1 negatives — 44,162 pairs (secondary benchmark) |
 
 The Stage 1 gene set is those genes with a Geneformer deletion embedding, a DepMap viability
 measurement and a Gene2vec prior all available; it is distributed as data because it was fixed by the
@@ -102,7 +106,7 @@ penultimate layer. Cross-validated viability prediction (observation-level and c
 ### Stage 2: pairwise SL prediction
 
 ```
-python stage2/build_folds.py --pairs <pair list>.pkl --out-dir $CILANTRO_SL_RESULTS/splits/gene_holdout_5x
+python stage2/build_folds.py --pairs data/pairs_nsm_exp_5x.pkl --out-dir $CILANTRO_SL_RESULTS/splits/gene_holdout_5x
 python stage2/build_splits.py --src gene_holdout_5x --out-dir $CILANTRO_SL_RESULTS/splits/gene_holdout_5x_b95
 
 python stage2/perpair_mil.py --fold K --seed S \
@@ -111,6 +115,17 @@ python stage2/perpair_mil.py --fold K --seed S \
     --split $CILANTRO_SL_RESULTS/splits/gene_holdout_5x_b95/fold{i}.pkl \
     --val-mode genes --out-subdir stage2_gene_holdout
 ```
+
+`build_folds.py` takes the (cell line, gene) coverage that decides a fold's rows from this run's
+Stage 1 keys (`--stage1-keys`, default `results/stage1_data/keys.csv`). Its `--layers` option, which
+takes the coverage from a viability-embedding HDF table instead and writes 64 embedded feature
+columns into each split, is needed only by `perpair_mil.py --features viability`; the reported runs
+use `--features film`, which reads the Stage 1 table directly.
+
+The pair lists above are the evaluated benchmark. `notebooks/3_sampler.ipynb` documents how they
+were constructed: SynLethDB positives, pairs annotated both SL and non-SL dropped, and negatives
+filled from the most anti-correlated DepMap expression pairs until the target ratio is reached,
+restricted to genes carrying a Geneformer embedding and an Ensembl mapping.
 
 Run all five folds and five seeds. For Pair-holdout, build the folds with `--pair-split`, pass
 `--val-mode pairs`, and use `--out-subdir stage2_pair_holdout`. `--additive` is the no-interaction

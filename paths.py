@@ -16,6 +16,7 @@ Inputs the pipeline expects (see README for how to obtain each):
     depmap/CRISPRGeneEffectProcessed.csv                   CRISPR gene effect (Chronos)
     depmap/omics_expr_hvg_w_SL.h5ad                        expression restricted to the feature gene set
     synlethdb/Human_SL.csv                                 SynLethDB 2.0 SL pairs with evidence sources
+    synlethdb/Human_nonSL.csv                              SynLethDB 2.0 experimentally annotated non-SL pairs
     gene2vec/gene2vec_dim_200_iter_9_w2v.txt               pretrained Gene2vec embeddings
 
   $GENEFORMER_DIR/
@@ -38,6 +39,7 @@ DEPMAP_EXPRESSION = f"{DATA}/depmap/OmicsExpressionProteinCodingGenesTPMLogp1.cs
 DEPMAP_GENE_EFFECT = f"{DATA}/depmap/CRISPRGeneEffectProcessed.csv"
 EXPRESSION_H5AD = f"{DATA}/depmap/omics_expr_hvg_w_SL.h5ad"
 SYNLETHDB_SL = f"{DATA}/synlethdb/Human_SL.csv"
+SYNLETHDB_NONSL = f"{DATA}/synlethdb/Human_nonSL.csv"
 GENE2VEC = f"{DATA}/gene2vec/gene2vec_dim_200_iter_9_w2v.txt"
 # The 128-d Gene2vec vectors the reported models were conditioned on, one per Stage 1 gene.
 # These ship with the repository rather than being refit, so that a PCA refit cannot land on a
@@ -45,6 +47,13 @@ GENE2VEC = f"{DATA}/gene2vec/gene2vec_dim_200_iter_9_w2v.txt"
 GENE2VEC_128 = f"{ROOT}/data/gene2vec_128.npz"
 # Stage 1 gene set and the gene / cell-line fold assignments of the reported models (ships here).
 STAGE1_GENE_FOLDS = f"{ROOT}/data/stage1_gene_line_folds.npz"
+# The evaluated gene-pair lists: SynLethDB positives with NSM_Exp negatives (the most
+# anti-correlated DepMap expression pairs) at the two negative-to-positive ratios reported.
+# {(gene 1 symbol, gene 2 symbol): is_SL}. These ship with the repository so that Stage 2
+# evaluates the benchmark of the paper rather than an equivalent draw; notebooks/3_sampler.ipynb
+# documents how they were constructed.
+PAIRS_5X = f"{ROOT}/data/pairs_nsm_exp_5x.pkl"   # 152,459 pairs: 22,081 SL, 130,378 non-SL
+PAIRS_1X = f"{ROOT}/data/pairs_nsm_exp_1x.pkl"   #  44,162 pairs: 22,081 SL,  22,081 non-SL
 
 # Geneformer checkpoint and dictionaries (95M corpus, 4,096-token input; see README)
 GENEFORMER_MODEL = f"{GENEFORMER}/gf-12L-95M-i4096"

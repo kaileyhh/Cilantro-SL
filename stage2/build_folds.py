@@ -34,8 +34,14 @@ parser.add_argument("--pairs", required=True,
                     help="{(gene1, gene2): bool} pair list, or {(gene1, gene2, patient): bool} for labels "
                          "measured in one cell line (e.g. SLKB screens), which give only that cell line's row")
 parser.add_argument("--out-dir", required=True)
-parser.add_argument("--layers", default=f"{paths.PRIOR_STAGE1_TABLES}/gene2vec_5x_film_all_restricted.h5",
-                    help="per-(line, gene) viability embeddings; only their (line, gene) coverage sets which rows a fold has")
+parser.add_argument("--layers", default=None,
+                    help="per-(line, gene) viability embeddings, as an HDF table keyed by (line, gene). Their "
+                         "coverage sets which rows a fold has, and the 64 embedded columns they add to each split "
+                         "are read only by perpair_mil.py --features viability. Omit to take the coverage from "
+                         "--stage1-keys instead and write splits without those columns, which is what "
+                         "--features film and film+viability use.")
+parser.add_argument("--stage1-keys", default=f"{paths.STAGE1_DATA}/keys.csv",
+                    help="(patient, gene) keys of this run's Stage 1 table; the coverage source when --layers is omitted")
 parser.add_argument("--folds", type=int, default=5)
 parser.add_argument("--pair-split", default=None,
                     help="pair-holdout split pickle ({'fold_test_pairs': [[(g1, g2), ...], ...]}); if given, "
@@ -57,10 +63,16 @@ parser.add_argument("--loclo", action="store_true",
 args = parser.parse_args()
 start = time.time()
 
-lay = pd.read_hdf(args.layers, "table")
-E = lay.to_numpy(np.float32)
-keys = [ast.literal_eval(i) if isinstance(i, str) else i for i in lay.index]
-del lay
+if args.layers:
+    lay = pd.read_hdf(args.layers, "table")
+    E = lay.to_numpy(np.float32)
+    keys = [ast.literal_eval(i) if isinstance(i, str) else i for i in lay.index]
+    del lay
+else:
+    E = None
+    _k = pd.read_csv(args.stage1_keys)
+    keys = list(zip(_k["patient"].astype(str), _k["gene"].astype(str)))
+    del _k
 by_gene = {}
 for r, (patient, gene) in enumerate(keys):
     by_gene.setdefault(gene, {})[patient] = r
@@ -112,11 +124,14 @@ def degree_folds(genes1, genes2):
 
 cols, r1, r2, n_unscorable = scorable_rows(pairs)
 df = pd.DataFrame(cols)
-feats = pd.DataFrame(np.hstack([E[r1], E[r2]]), columns=list(range(64)))
+_base = df[["patient", "gene 1", "gene 2", "gene 1 ensembl", "gene 2 ensembl"]]
+if E is None:
+    df = pd.concat([_base, df[["SL"]]], axis=1)
+else:
+    feats = pd.DataFrame(np.hstack([E[r1], E[r2]]), columns=list(range(64)))
+    df = pd.concat([_base, feats, df[["SL"]]], axis=1)
 del E, r1, r2
-df = pd.concat([df[["patient", "gene 1", "gene 2", "gene 1 ensembl", "gene 2 ensembl"]], feats, df[["SL"]]], axis=1)
 df.index = "(" + df["patient"] + ", " + df["gene 1 ensembl"] + ", " + df["gene 2 ensembl"] + ")"
-del feats
 print(f"rows: {len(df)}, SL fraction {df['SL'].mean():.3f}", flush=True)
 
 if args.pair_split:
