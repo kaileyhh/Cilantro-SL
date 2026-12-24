@@ -35,9 +35,13 @@ notebooks/                    the earlier end-to-end walkthrough
 We recommend using **Anaconda** to manage your environment. If you haven't already, refer to the [Anaconda webpage](https://www.anaconda.com/) for installation instructions.
 
 ```
-conda env create -f cilantro_sl.yml
+conda env create -f environment.yml
 conda activate cilantro_sl
 ```
+
+The solve needs conda's libmamba solver, which is the default from conda 23.10 onward; on an older
+conda add `--solver=libmamba`. The environment was built and the code imported under it on Python
+3.8.20 with torch 2.0.1 (CUDA 11.7).
 
 Geneformer is needed for the deletion embeddings. The modified Geneformer can be found
 [here](https://github.com/kaileyhh/geneformer); clone it and point `GENEFORMER_DIR` at it.
