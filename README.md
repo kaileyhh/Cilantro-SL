@@ -78,11 +78,20 @@ python stage1/build_stage1_table.py
 python stage1/train_stage1.py --full --input delta_g2v --data-tag b95 --seed S    # S = 0, 1, 2
 ```
 
-`build_stage1_table.py` and `stage2/build_folds.py` read the gene list, fold assignments and
-(cell line, gene) coverage from an existing Stage 1 table, given by the `paths.PRIOR_*` entries; set
-those before running Stage 1. Gene priors come from `data/gene2vec_128.npz`, which holds the 128-d
-Gene2vec vector for each of the 4,908 Stage 1 genes as the reported models were conditioned on, keyed
-by `gene_<Ensembl id>`.
+Two small files ship with the repository so that Stage 1 reproduces the reported models rather than
+an equivalent pipeline with different draws, both keyed by `gene_<Ensembl id>`:
+
+| File | Contents |
+| --- | --- |
+| `data/gene2vec_128.npz` | the 128-d Gene2vec prior for each of the 4,908 Stage 1 genes, as the reported models were conditioned on |
+| `data/stage1_gene_line_folds.npz` | the 4,908 Stage 1 genes and 1,021 cell lines with the cross-validation fold each was assigned to |
+
+The Stage 1 gene set is those genes with a Geneformer deletion embedding, a DepMap viability
+measurement and a Gene2vec prior all available; it is distributed as data because it was fixed by the
+original run and is not re-derived by the code here. The gene- and cell-line-holdout fold
+assignments were likewise drawn once: re-drawing them gives a valid 5-fold split, but not the one
+behind the published cross-validation figures. Row-level folds are regenerated from `FOLD_SEED = 0`
+and need no stored assignment.
 
 The last command trains on all (cell line, gene) observations and writes
 `results/stage1_tables/stage1_rows_s1s_b95_delta_g2v_s<S>.npy`, whose first 256 columns are the

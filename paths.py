@@ -43,6 +43,8 @@ GENE2VEC = f"{DATA}/gene2vec/gene2vec_dim_200_iter_9_w2v.txt"
 # These ship with the repository rather than being refit, so that a PCA refit cannot land on a
 # different rotation and silently change the FiLM conditioning. Keyed by gene_<Ensembl id>.
 GENE2VEC_128 = f"{ROOT}/data/gene2vec_128.npz"
+# Stage 1 gene set and the gene / cell-line fold assignments of the reported models (ships here).
+STAGE1_GENE_FOLDS = f"{ROOT}/data/stage1_gene_line_folds.npz"
 
 # Geneformer checkpoint and dictionaries (95M corpus, 4,096-token input; see README)
 GENEFORMER_MODEL = f"{GENEFORMER}/gf-12L-95M-i4096"
@@ -63,10 +65,10 @@ SPLITS = f"{RESULTS}/splits"                  # cross-validation fold files (sta
 
 
 # --- artifacts of the earlier (pre-correction) pipeline run ------------------
-# The Stage 1 scripts marked in the README still take their gene list, Gene2vec vectors and
-# cross-validation fold assignments from the previous run's tables rather than deriving them
-# from the inputs. Point these at that run, or see the README for running Stage 2 from the
-# deposited Stage 1 tables instead.
+# Stage 1 no longer needs these: its gene set, Gene2vec priors and fold assignments ship with the
+# repository (GENE2VEC_128, STAGE1_GENE_FOLDS). They remain for two paths that still read the
+# earlier run: stage2/build_folds.py --layers, whose per-(line, gene) viability embeddings set each
+# fold's rows, and train_stage1.py --prep, the superseded pre-correction table builder.
 PRIOR_STAGE1_TABLES = _env("CILANTRO_SL_PRIOR_TABLES", f"{DATA}/prior_run/gene2vec_df")
 PRIOR_STAGE1_DATA = _env("CILANTRO_SL_PRIOR_DATA", f"{DATA}/prior_run/stage1_data")
 PRIOR_STAGE1_KEYS = f"{PRIOR_STAGE1_DATA}/keys.csv"

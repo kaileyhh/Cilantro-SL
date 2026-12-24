@@ -49,7 +49,6 @@ from transformers import BertForMaskedLM  # noqa: E402
 
 OUT = paths.DELTAS
 H5AD = paths.EXPRESSION_H5AD
-STORED = paths.PRIOR_DELTAS
 D30 = f"{GF}/geneformer/gene_dictionaries_30m"
 MODEL = f"{GF}/gf-12L-30M-i2048"
 TOKDS = f"{paths.TOKENIZED}/tokenized_30M.dataset"
@@ -101,13 +100,14 @@ if args.model == "95M":
 else:
     tok = pd.read_pickle(f"{D30}/token_dictionary_gc30M.pkl")
     PILOT = f"{paths.RESULTS}/delta_check/deltas_fixed30.npz"
-genes = sorted(f[:-4] for f in os.listdir(STORED))
+# Stage 1 gene set of the reported models; ships with the repository (paths.STAGE1_GENE_FOLDS),
+# so the perturbation set no longer comes from a listing of the earlier run's output directory.
+_s1 = np.load(paths.STAGE1_GENE_FOLDS)
+genes = sorted(g.replace("gene_", "") for g in _s1["genes"])
 genes = [g for g in genes if g in tok]
 ds = load_from_disk(TOKDS)
 if args.model == "95M":  # only what Stage 1 can use: its genes (Gene2vec) and lines (DepMap viability)
-    k = pd.read_csv(paths.PRIOR_STAGE1_KEYS)
-    s1_genes, s1_lines = set(k.gene.str.replace("gene_", "", regex=False)), set(k.patient)
-    genes = [g for g in genes if g in s1_genes]
+    s1_lines = set(_s1["lines"].tolist())
     ds = ds.filter(lambda e: e["patient_id"] in s1_lines)
 pids = list(ds["patient_id"])
 ids_all = [list(x) for x in ds["input_ids"]]
